@@ -19,6 +19,14 @@ DISTRUSTED_ETUGRA_ROOTS = {
         "873f4685fa7f563625252e6d36bcd7f16fc24951f264e47e1b954f4908cdca13",
 }
 
+# SHA-256 fingerprint of the GLOBALTRUST 2020 root certificate. It was removed
+# from the bundle after its long-running compliance issues (CVE-2024-39689):
+# a chain issued under it must not be trusted.
+DISTRUSTED_GLOBALTRUST_ROOTS = {
+    "GLOBALTRUST 2020":
+        "9a296a5182d1d451a2e37f439b74daafa267523329f90f9a0d2007c334e23c9a",
+}
+
 # A root that is still in the bundle, used to prove the fingerprint lookup
 # really sees the bundled certificates.
 ISRG_ROOT_X1 = (
@@ -75,6 +83,27 @@ class TestCertifi(unittest.TestCase):
         present = [
             label
             for label, fingerprint in sorted(DISTRUSTED_ETUGRA_ROOTS.items())
+            if fingerprint in fingerprints
+        ]
+        assert present == []
+
+    def test_globaltrust_roots_not_in_bundle(self) -> None:
+        fingerprints = _bundle_fingerprints()
+        assert ISRG_ROOT_X1 in fingerprints
+        present = [
+            label
+            for label, fingerprint in sorted(DISTRUSTED_GLOBALTRUST_ROOTS.items())
+            if fingerprint in fingerprints
+        ]
+        assert present == []
+        assert "GLOBALTRUST 2020" not in certifi.contents()
+
+    def test_globaltrust_roots_not_trusted(self) -> None:
+        fingerprints = _trust_store_fingerprints()
+        assert ISRG_ROOT_X1 in fingerprints
+        present = [
+            label
+            for label, fingerprint in sorted(DISTRUSTED_GLOBALTRUST_ROOTS.items())
             if fingerprint in fingerprints
         ]
         assert present == []
