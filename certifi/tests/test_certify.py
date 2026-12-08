@@ -27,6 +27,14 @@ DISTRUSTED_GLOBALTRUST_ROOTS = {
         "9a296a5182d1d451a2e37f439b74daafa267523329f90f9a0d2007c334e23c9a",
 }
 
+# SHA-256 fingerprint of the emSign ECC Root CA - G3 root certificate. It was
+# removed from the bundle (CVE-2026-144304): a chain issued under it must not
+# be trusted.
+DISTRUSTED_EMSIGN_ROOTS = {
+    "emSign ECC Root CA - G3":
+        "86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b",
+}
+
 # A root that is still in the bundle, used to prove the fingerprint lookup
 # really sees the bundled certificates.
 ISRG_ROOT_X1 = (
@@ -104,6 +112,27 @@ class TestCertifi(unittest.TestCase):
         present = [
             label
             for label, fingerprint in sorted(DISTRUSTED_GLOBALTRUST_ROOTS.items())
+            if fingerprint in fingerprints
+        ]
+        assert present == []
+
+    def test_emsign_roots_not_in_bundle(self) -> None:
+        fingerprints = _bundle_fingerprints()
+        assert ISRG_ROOT_X1 in fingerprints
+        present = [
+            label
+            for label, fingerprint in sorted(DISTRUSTED_EMSIGN_ROOTS.items())
+            if fingerprint in fingerprints
+        ]
+        assert present == []
+        assert "emSign ECC Root CA - G3" not in certifi.contents()
+
+    def test_emsign_roots_not_trusted(self) -> None:
+        fingerprints = _trust_store_fingerprints()
+        assert ISRG_ROOT_X1 in fingerprints
+        present = [
+            label
+            for label, fingerprint in sorted(DISTRUSTED_EMSIGN_ROOTS.items())
             if fingerprint in fingerprints
         ]
         assert present == []
